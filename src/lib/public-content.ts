@@ -4,11 +4,13 @@ import {catalogue,type CatalogueArtwork} from '@/lib/catalogue';
 
 const configured=()=>Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
 
-export type PublicArtist={id:string;name:string;biography:string;statement:string;location:string;website:string;portrait:string|null;artworks:CatalogueArtwork[];isFixture?:boolean};
-export type PublicCollection={id:string;slug:string;title:string;description:string;artworks:CatalogueArtwork[];isFixture?:boolean};
+export type PublicArtist={id:string;name:string;biography:string;statement:string;location:string;website:string;portrait:string|null;artworks:CatalogueArtwork[];isFixture?:boolean;isDemo?:boolean};
+export type PublicCollection={id:string;slug:string;title:string;description:string;artworks:CatalogueArtwork[];isFixture?:boolean;isDemo?:boolean};
 export type JournalEntry={id:string;slug:string;title:string;body:string;updatedAt:string};
 
 export const publicArtists=cache(async():Promise<PublicArtist[]>=>{
+  const {developmentDemoEnabled,developmentDemoArtists,publishedDevelopmentDemoArtworks}=await import('@/data/development-demo');
+  if(developmentDemoEnabled)return developmentDemoArtists.filter(item=>item[4]==='approved').map(([id,name,location,biography])=>({id,name,location,biography,statement:'Fictional AI-labelled demonstration profile. Not a marketplace artist account.',website:'',portrait:null,artworks:publishedDevelopmentDemoArtworks.filter(work=>work.artistId===id),isDemo:true}));
   if(!configured())return [];
   try{
     const db=await supabase();
@@ -22,6 +24,15 @@ export const publicArtists=cache(async():Promise<PublicArtist[]>=>{
 export const publicArtist=cache(async(id:string)=>(await publicArtists()).find(item=>item.id===id)??null);
 
 export const publicCollections=cache(async():Promise<PublicCollection[]>=>{
+  const {developmentDemoEnabled,publishedDevelopmentDemoArtworks}=await import('@/data/development-demo');
+  if(developmentDemoEnabled){
+    const take=(artforms:string[])=>publishedDevelopmentDemoArtworks.filter(work=>work.artforms.some(value=>artforms.includes(value)));
+    return [
+      {id:'demo-living-traditions',slug:'living-traditions-demo',title:'Living Traditions',description:'AI-labelled fictional demonstration collection. Not genuine marketplace inventory.',artworks:take(['Madhubani','Warli','Gond','Kalamkari']),isDemo:true},
+      {id:'demo-sacred-narratives',slug:'sacred-narratives-demo',title:'Sacred Narratives',description:'AI-labelled fictional demonstration collection. Purchases and certificates are disabled.',artworks:take(['Pichwai','Tanjore','Pattachitra']),isDemo:true},
+      {id:'demo-miniature-worlds',slug:'miniature-worlds-demo',title:'Miniature Worlds',description:'AI-labelled fictional demonstration collection for the development Worker only.',artworks:take(['Rajput Miniature','Mughal Miniature']),isDemo:true},
+    ];
+  }
   if(!configured())return [];
   try{
     const db=await supabase();

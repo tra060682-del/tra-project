@@ -5,12 +5,14 @@ export type CatalogueArtwork={
   id:string;title:string;artistId:string;artist:string;form:string;medium:string;size:string;
   price:number;description:string;imageUrls:string[];imageAlt:string;status:'published';year:string;
   category:string;subjects:string[];artforms:string[];styles:string[];featured:boolean;createdAt:string;
-  isFixture?:boolean;sourceUrl?:string;rightsLabel?:string;
+  isFixture?:boolean;isDemo?:boolean;reviewStatus?:'approved'|'pending';sourceUrl?:string;rightsLabel?:string;
 };
 
 const configured=()=>Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
 
 export const catalogue=cache(async():Promise<CatalogueArtwork[]>=>{
+  const {developmentDemoEnabled,publishedDevelopmentDemoArtworks}=await import('@/data/development-demo');
+  if(developmentDemoEnabled)return publishedDevelopmentDemoArtworks;
   if(!configured())return [];
   try{
     const db=await supabase();
@@ -37,6 +39,11 @@ export const catalogue=cache(async():Promise<CatalogueArtwork[]>=>{
 });
 
 export const catalogueArtwork=cache(async(id:string,allowFixture=false)=>{
+  const {developmentDemoEnabled,developmentDemoArtworks}=await import('@/data/development-demo');
+  if(developmentDemoEnabled){
+    const demo=developmentDemoArtworks.find(item=>item.id===id);
+    return demo?.reviewStatus==='approved'?demo:null;
+  }
   if(!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id))return null;
   const published=(await catalogue()).find(item=>item.id===id);
   if(published)return published;
