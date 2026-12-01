@@ -13,16 +13,22 @@ test('development demonstration catalogue preserves all seed records and review 
   assert.match(source,/NEXT_PUBLIC_SITE_URL==='https:\/\/tra-development\.tra060682\.workers\.dev'/);
 });
 
-test('all 27 demonstrations have unique local images with retained attribution',async()=>{
-  const source=await read('src/data/development-demo.ts');
-  const rows=[...source.matchAll(/\['art-\d{3}'[^\n]+?'(\/media\/demo\/[^']+|[0-9a-f]{14}\.jpg)'/g)].map(match=>match[1]);
+test('all 27 demonstrations use registered AI masters and optimized WebP images',async()=>{
+  const [source,register]=await Promise.all([read('src/data/development-demo.ts'),read('src/data/demo-ai-generation-register.ts')]);
+  const rows=[...source.matchAll(/\['art-\d{3}'[^\n]+?'(\/media\/demo\/[^']+)'/g)].map(match=>match[1]);
   assert.equal(rows.length,27);
   assert.equal(new Set(rows).size,27);
-  assert.equal(rows.filter(path=>path.startsWith('/media/demo/')).length,1);
-  assert.equal(rows.filter(path=>path.endsWith('.jpg')).length,26);
-  await Promise.all(rows.map(path=>access(new URL(`../public${path.startsWith('/')?path:`/media/heritage/${path}`}`,import.meta.url))));
-  assert.match(source,/temporary demonstration image/);
+  assert.equal(rows.filter(path=>path.endsWith('.webp')).length,27);
+  const masters=[...register.matchAll(/'(art-(?:\d{3})[^']+\.png)'/g)].map(match=>match[1]);
+  assert.equal(masters.length,27);
+  assert.equal(new Set(masters).size,27);
+  await Promise.all([
+    ...rows.map(path=>access(new URL(`../public${path}`,import.meta.url))),
+    ...masters.map(path=>access(new URL(`../public/media/demo/${path}`,import.meta.url))),
+  ]);
+  assert.doesNotMatch(source,/temporary demonstration image|\/media\/heritage\//);
   assert.match(source,/Original AI-generated demonstration artwork/);
+  assert.match(register,/OpenAI built-in ImageGen/);
 });
 
 test('demonstration records cannot invoke marketplace commerce',async()=>{
