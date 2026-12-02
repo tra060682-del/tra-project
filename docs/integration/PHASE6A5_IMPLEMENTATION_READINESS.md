@@ -24,8 +24,8 @@ Development-only adapters, synthetic fixtures, local workers and security tests 
 |---:|---|---|---|---|
 | 1 | Current 39-table baseline | Verified read-only | Repeat schema inventory and backup evidence immediately before an apply | All applies |
 | 2 | `202611140100_phase1_role_enum.draft.sql` | Rehearsed | Human review; convert to immutable migration | Phase 3 |
-| 3 | `202611150100_phase3_role_enum.draft.sql` | Rehearsed | Human review; convert to immutable migration | Phase 3 |
-| 4 | `202611150101_phase3_auth_rbac.draft.sql` | Rehearsed | Human review, bootstrap/runbook approval, fresh rehearsal, development apply approval | Phase 6A schema |
+| 3 | `202611150100_phase3_role_enum.sql` | Approval candidate | Human review and development apply approval | Phase 3 |
+| 4 | `202611150101_phase3_auth_rbac.sql` | Approval candidate | Human review, bootstrap/runbook approval, fresh rehearsal, development apply approval | Phase 6A schema |
 | 5 | `202611140102_phase1_catalogue_content_operations.draft.sql` | Rehearsed historically | Split/review only if remaining content capabilities are in scope | Phase 7 content, not payments |
 | 6 | `202611170101_phase6a_commerce.draft.sql` | Rehearsed | Rebase against post-Phase-3 schema; human review; fresh rehearsal; development apply approval | Phase 6B persistence |
 | 7 | Phase 6A verification and security SQL | Passed in isolation | Run after development apply with synthetic records | Feature enablement |

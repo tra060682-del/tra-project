@@ -17,8 +17,8 @@ Self-service capabilities remain scoped:
 
 Files in `docs/integration/sql/`:
 
-1. `202611150100_phase3_role_enum.draft.sql` adds missing enum values in a separate transaction.
-2. `202611150101_phase3_auth_rbac.draft.sql` adds account status, grants, overrides, invitations, representation revocation metadata, active-account guards, RLS and audited RPCs.
+1. `202611150100_phase3_role_enum.sql` adds missing enum values in a separate transaction.
+2. `202611150101_phase3_auth_rbac.sql` adds account status, grants, overrides, invitations, representation revocation metadata, active-account guards, RLS and audited RPCs.
 3. `202611150190_phase3_verify.draft.sql` contains read-only verification.
 4. `202611150199_phase3_rollback.draft.sql` removes Phase 3 structures; enum values intentionally remain because safe removal requires a type rewrite.
 

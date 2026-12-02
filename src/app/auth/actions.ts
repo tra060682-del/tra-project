@@ -50,7 +50,8 @@ export async function login(data:FormData){
   if(error)redirect(destination('/login','error','Email or password was not recognised, or the email has not been verified.'));
   const context=await getOptionalAuthContext();
   if(!context||context.accountStatus!=='active'){await db.auth.signOut();redirect(destination('/login','error','This account is not currently permitted to sign in.'))}
-  redirect(safeNext(requested,context.landingPath));
+  if(context.nextAal==='aal2'&&context.currentAal!=='aal2')redirect(`/security/mfa?next=${encodeURIComponent(requested?safeNext(requested,context.landingPath):context.landingPath)}`);
+  redirect(requested?safeNext(requested,context.landingPath):context.landingPath);
 }
 
 export async function logout(){const db=await supabase();await db.auth.signOut();redirect('/login?message=You+have+been+signed+out.')}

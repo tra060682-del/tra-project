@@ -1,4 +1,4 @@
--- PROPOSAL ONLY. Additive Phase 3 RBAC for development project ocstvctvmychromkcurw.
+-- APPROVAL PACKAGE. Additive Phase 3 RBAC for development project ocstvctvmychromkcurw.
 -- Depends on 202611150100 being committed separately. Never run against production.
 begin;
 do $$begin
@@ -43,9 +43,9 @@ insert into public.role_permissions(role,permission) values
  ('finance','orders.manage'),('finance','payments.manage'),('finance','settlements.manage'),('finance','reports.view'),('finance','audit.view')
 on conflict do nothing;
 
-create or replace function public.tra_account_is_active(p_user uuid default auth.uid()) returns boolean language sql stable security definer set search_path='' as $$select exists(select 1 from public.profiles where id=p_user and account_status='active')$$;
+create or replace function public.tra_account_is_active(p_user uuid default auth.uid()) returns boolean language sql stable security definer set search_path='' as $$select p_user=auth.uid() and exists(select 1 from public.profiles where id=p_user and account_status='active')$$;
 create or replace function public.tra_has_permission(p_permission text,p_user uuid default auth.uid()) returns boolean language sql stable security definer set search_path='' as $$
- select public.tra_account_is_active(p_user) and
+ select p_user=auth.uid() and public.tra_account_is_active(p_user) and
  not exists(select 1 from public.user_permission_overrides where user_id=p_user and permission=p_permission and effect='revoke' and (expires_at is null or expires_at>clock_timestamp())) and
  (p_permission not in ('roles.manage','settings.manage','integrations.manage') or exists(select 1 from public.user_roles where user_id=p_user and role='super_admin')) and
  (exists(select 1 from public.user_roles where user_id=p_user and role='super_admin') or
@@ -53,7 +53,7 @@ create or replace function public.tra_has_permission(p_permission text,p_user uu
   exists(select 1 from public.user_roles ur join public.role_permissions rp using(role) where ur.user_id=p_user and rp.permission=p_permission))
 $$;
 create or replace function public.tra_representation_allows(p_representation uuid,p_scope text,p_user uuid default auth.uid()) returns boolean language sql stable security definer set search_path='' as $$
- select public.tra_account_is_active(p_user) and exists(
+ select p_user=auth.uid() and public.tra_account_is_active(p_user) and exists(
   select 1 from public.artist_representations r join public.intermediary_profiles i on i.id=r.intermediary_id
   where r.id=p_representation and i.user_id=p_user and i.status='approved' and r.status='approved' and r.revoked_at is null
   and coalesce(r.starts_at,'-infinity'::timestamptz)<=clock_timestamp() and coalesce(r.ends_at,'infinity'::timestamptz)>clock_timestamp()
@@ -77,7 +77,9 @@ declare actor uuid:=auth.uid();begin
  if p_operation not in ('grant','revoke') or char_length(btrim(p_reason)) not between 10 and 1000 then raise exception 'INVALID_REQUEST'; end if;
  if actor=p_user_id and p_role='super_admin' then raise exception 'SELF_SUPER_ADMIN_CHANGE_FORBIDDEN'; end if;
  perform pg_advisory_xact_lock(hashtextextended('tra-role:'||p_user_id::text,0));
- if p_operation='grant' then insert into public.user_roles(user_id,role) values(p_user_id,p_role) on conflict do nothing;
+ if p_operation='grant' then
+  if p_role='super_admin' and not exists(select 1 from auth.users u join public.profiles p on p.id=u.id where u.id=p_user_id and u.email_confirmed_at is not null and p.account_status='active' and exists(select 1 from auth.mfa_factors f where f.user_id=u.id and f.status='verified')) then raise exception 'SUPER_ADMIN_IDENTITY_REQUIREMENTS_NOT_MET'; end if;
+  insert into public.user_roles(user_id,role) values(p_user_id,p_role) on conflict do nothing;
  else
   if p_role='super_admin' and (select count(*) from public.user_roles where role='super_admin')<=1 then raise exception 'LAST_SUPER_ADMIN_REQUIRED'; end if;
   delete from public.user_roles where user_id=p_user_id and role=p_role;
@@ -85,13 +87,16 @@ declare actor uuid:=auth.uid();begin
  insert into public.audit_events(actor_id,action,entity_type,entity_id,metadata) values(actor,'access.role_'||p_operation,'user',p_user_id,jsonb_build_object('role',p_role,'reason',btrim(p_reason)));
 end$$;
 create or replace function public.tra_set_account_status(p_user_id uuid,p_status public.account_status,p_reason text) returns void language plpgsql security definer set search_path=public,auth,pg_temp as $$
-declare actor uuid:=auth.uid();begin
+declare actor uuid:=auth.uid();revoked_sessions integer:=0;begin
  if not public.tra_has_permission('users.manage',actor) then raise exception 'PERMISSION_DENIED'; end if;
  if actor=p_user_id then raise exception 'SELF_STATUS_CHANGE_FORBIDDEN'; end if;
  if char_length(btrim(p_reason)) not between 10 and 1000 then raise exception 'REASON_REQUIRED'; end if;
+ perform pg_advisory_xact_lock(hashtextextended('tra-status:'||p_user_id::text,0));
+ if p_status<>'active' and exists(select 1 from public.user_roles where user_id=p_user_id and role='super_admin') and (select count(*) from public.user_roles ur join public.profiles p on p.id=ur.user_id where ur.role='super_admin' and p.account_status='active')<=1 then raise exception 'LAST_ACTIVE_SUPER_ADMIN_REQUIRED'; end if;
  update public.profiles set account_status=p_status,status_changed_at=clock_timestamp(),status_changed_by=actor where id=p_user_id;
  if not found then raise exception 'USER_NOT_FOUND'; end if;
- insert into public.audit_events(actor_id,action,entity_type,entity_id,metadata) values(actor,'access.status_changed','user',p_user_id,jsonb_build_object('status',p_status,'reason',btrim(p_reason)));
+ if p_status<>'active' then delete from auth.sessions where user_id=p_user_id;get diagnostics revoked_sessions=row_count;end if;
+ insert into public.audit_events(actor_id,action,entity_type,entity_id,metadata) values(actor,'access.status_changed','user',p_user_id,jsonb_build_object('status',p_status,'reason',btrim(p_reason),'sessions_revoked',revoked_sessions));
 end$$;
 create or replace function public.tra_revoke_representation(p_representation_id uuid,p_reason text) returns void language plpgsql security definer set search_path=public,auth,pg_temp as $$
 declare actor uuid:=auth.uid();r public.artist_representations%rowtype;begin

@@ -14,8 +14,8 @@ The coherent candidate sequence tested was:
 
 1. Existing development schema-only foundation.
 2. `202611140100_phase1_role_enum.draft.sql`.
-3. `202611150100_phase3_role_enum.draft.sql`.
-4. `202611150101_phase3_auth_rbac.draft.sql`.
+3. `202611150100_phase3_role_enum.sql`.
+4. `202611150101_phase3_auth_rbac.sql`.
 5. `202611140102_phase1_catalogue_content_operations.draft.sql`.
 6. `202611140103_phase1_commerce_finance_auction.draft.sql`.
 

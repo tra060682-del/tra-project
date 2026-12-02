@@ -12,8 +12,8 @@ The executable harness enforces:
 
 1. current 39-table baseline;
 2. `202611140100_phase1_role_enum.draft.sql`;
-3. `202611150100_phase3_role_enum.draft.sql`;
-4. `202611150101_phase3_auth_rbac.draft.sql`;
+3. `202611150100_phase3_role_enum.sql`;
+4. `202611150101_phase3_auth_rbac.sql`;
 5. `202611170101_phase6a_commerce.draft.sql`;
 6. Phase 6A verification/RLS/transaction tests;
 7. Phase 6A rollback;

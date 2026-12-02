@@ -16,6 +16,13 @@ export default defineConfig(({ mode }) => ({
     },
     env: {
       ASSETS: bindings.assets(),
+      TRA_PHASE3_DATABASE_ENFORCEMENT_APPROVED: bindings.text(
+        mode === "development" ? "true" : "false",
+      ),
+      TRA_LIVE_AUCTIONS_APPROVED: bindings.text("false"),
+      TRA_PAYMENTS_APPROVED: bindings.text("false"),
+      TRA_OUTBOUND_EMAIL_APPROVED: bindings.text("false"),
+      TRA_PRIVATE_MEDIA_UPLOAD_APPROVED: bindings.text("false"),
     },
   }),
 }));

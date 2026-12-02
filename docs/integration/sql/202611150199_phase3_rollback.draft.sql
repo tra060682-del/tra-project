@@ -1,5 +1,6 @@
 -- Destructive rollback proposal. Back up and obtain separate approval before use.
 begin;
+do $$begin if current_setting('app.tra_phase3_target',true) is distinct from 'ocstvctvmychromkcurw:approved-development-only' then raise exception 'TRA_PHASE3_TARGET_NOT_APPROVED';end if;end$$;
 drop policy if exists phase3_enquiries_permission_read on public.buyer_enquiries;
 drop policy if exists phase3_audit_permission_read on public.audit_events;
 drop policy if exists phase3_sales_permission_read on public.sales;

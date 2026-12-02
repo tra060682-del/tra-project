@@ -21,6 +21,7 @@
     "test:auction-database": "node scripts/auction-database-rehearsal.mjs",
     "test:phase1-database": "node scripts/phase1-database-rehearsal.mjs",
     "test:phase35-database": "node scripts/phase35-database-rehearsal.mjs",
+    "test:phase3-admin-database": "node scripts/phase3-admin-database-rehearsal.mjs",
     "test:phase6a-database": "node scripts/phase6a-database-rehearsal.mjs",
     "test:phase6b1-database": "node scripts/phase6b1-migration-rehearsal.mjs",
     "test:development-auth": "node scripts/development-auth-smoke.mjs",
